@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#101020;color:white;font:16px system-ui;padding:16px}h1{font-size:25px;color:#bca4ff}section{background:#202039;padding:14px;border-radius:16px;margin:12px 0}button,input,select,textarea{font:inherit;border-radius:9px;padding:10px;margin:4px 0}button{background:#7345e8;color:white;border:0;cursor:pointer}input,textarea,select{max-width:100%}#stage{position:relative;background:black;overflow:hidden;touch-action:none}video{width:100%;display:block;max-height:55vh}#cap{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);color:white;background:#000b;padding:5px 12px;white-space:pre-wrap;text-align:center;max-width:90%;pointer-events:auto;touch-action:none}label{display:block;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+</style></head><body><h1>AI Caption Studio</h1><p>Prototype · Manual caption editor</p>
+<section><input type="file" id="file" accept="video/*"><div id="stage"><video id="video" controls playsinline></video><div id="cap">Your caption</div></div></section>
+<section><h3>Caption editor</h3><textarea id="words">Your caption</textarea><label>Start (seconds)<input id="start" type="number" value="0" min="0" step=".1"></label><label>End (seconds)<input id="end" type="number" value="5" min="0" step=".1"></label><button id="add">Save segment</button><div id="segments"></div></section>
+<section><h3>Style & position</h3><p>Drag caption on the video to reposition.</p><div class="grid"><button data-pos="50,15">Top</button><button data-pos="50,85">Bottom</button><button data-pos="15,50">Left</button><button data-pos="85,50">Right</button><button data-pos="50,50">Center</button></div>
+<label>Template <select id="style"><option value="box">Box</option><option value="plain">Plain</option><option value="neon">Neon</option><option value="bold">Bold yellow</option></select></label>
+<label>Text color <input type="color" id="color" value="#ffffff"></label><label>Font size <input type="range" id="size" min="12" max="64" value="24"></label><label>Box color <input type="color" id="bg" value="#222222"></label>
+<label>Brightness <input type="range" id="bright" min="50" max="150" value="100"></label><label>Saturation <input type="range" id="sat" min="0" max="200" value="100"></label></section>
+<script>
+const $=id=>document.getElementById(id);let v=$('video'),c=$('cap'),s=$('stage'),segments=[],url;
+$('file').onchange=()=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL($('file').files[0]);v.src=url;segments=[];render()};
+function style(){c.style.color=$('color').value;c.style.fontSize=$('size').value+'px';let t=$('style').value;c.style.background=t==='box'?$('bg').value:'transparent';c.style.textShadow=t==='neon'?'0 0 10px #ad55ff':'1px 2px 3px black';c.style.fontWeight=t==='bold'?'900':'600';if(t==='bold')c.style.color='#ffdf00';v.style.filter='brightness('+$('bright').value+'%) saturate('+$('sat').value+'%)'}
+['color','size','style','bg','bright','sat'].forEach(k=>$(k).oninput=style);
+function pos(x,y){c.style.left=x+'%';c.style.top=y+'%'}
+document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>pos(...b.dataset.pos.split(',')));
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);e.preventDefault()};c.onpointermove=e=>{if(!c.hasPointerCapture(e.pointerId))return;let r=s.getBoundingClientRect();pos(Math.max(5,Math.min(95,100*(e.clientX-r.left)/r.width)),Math.max(5,Math.min(95,100*(e.clientY-r.top)/r.height)))};
+$('words').oninput=()=>c.textContent=$('words').value;
+function render(){let el=$('segments');el.replaceChildren();segments.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a.start+'–'+a.end+' '+a.text;b.onclick=()=>{ $('words').value=a.text;$('start').value=a.start;$('end').value=a.end;v.currentTime=a.start;c.textContent=a.text;segments.splice(i,1);render()};el.append(b)})}
+$('add').onclick=()=>{let a=+$('start').value,b=+$('end').value;if(b<=a||a<0){alert('Invalid time range');return}segments.push({start:a,end:b,text:$('words').value});render()};
+v.ontimeupdate=()=>{let a=segments.find(x=>v.currentTime>=x.start&&v.currentTime<x.end);c.textContent=a?a.text:''};style();
+</script></body></html>
